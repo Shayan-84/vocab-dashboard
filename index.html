@@ -449,6 +449,9 @@ textarea{min-height:140px;resize:vertical;font-family:"Space Mono",monospace;fon
         </select></div>
         <label class="check"><input type="checkbox" id="filterMistakes" onchange="render()"> فقط لغات اشتباه‌دار</label>
         <label class="check"><input type="checkbox" id="filterHard" onchange="render()"> فقط نیازمند مرور</label>
+        <div class="field"><label>اهمیت در کنکور</label><select id="filterImp" onchange="render()"><option value="all">همه</option><option value="hi">حیاتی و مهم</option><option value="crit">حیاتی</option><option value="imp">مهم</option><option value="med">متوسط</option><option value="none">بدون سابقه</option></select></div>
+        <div class="field"><label>اشتباه در بازه</label><select id="filterErrDays" onchange="render()"><option value="all">هر زمان</option><option value="7">۷ روز اخیر</option><option value="14">۱۴ روز اخیر</option><option value="30">۳۰ روز اخیر</option></select></div>
+        <div class="field"><label>بخش اشتباه</label><select id="filterErrSrc" onchange="render()"><option value="all">همه بخش‌ها</option><option value="tk">مرور امروز</option><option value="smart">آزمون هوشمند</option><option value="conf">آزمون تمایز</option><option value="act">یادگیری فعال</option><option value="study">حالت مرور</option></select></div>
         <label class="check"><input type="checkbox" id="filterTodayCycle" onchange="render()"> لغات در چرخه‌ی مرور روزانه</label>
         <div id="cycleDayFilterWrap" class="field hidden">
           <label>مرحله‌ی چرخه</label>
@@ -483,6 +486,8 @@ textarea{min-height:140px;resize:vertical;font-family:"Space Mono",monospace;fon
         <select id="sortSelect" onchange="render()">
           <option value="smart">مرتب‌سازی هوشمند</option>
           <option value="mistakes">بیشترین اشتباه</option>
+          <option value="errdays">اشتباه در روزهای بیشتر</option>
+          <option value="imp">اهمیت در کنکور</option>
           <option value="word">الفبایی</option>
           <option value="unit">بر اساس درس</option>
         </select>
@@ -595,6 +600,9 @@ textarea{min-height:140px;resize:vertical;font-family:"Space Mono",monospace;fon
             <option value="hard">لغات نیازمند مرور</option><option value="clean">لغات بدون اشتباه</option>
             <option value="todayCycle">لغات در چرخه‌ی مرور امروز</option>
           </select></div>
+          <div class="field"><label>اهمیت در کنکور</label><select id="qImp"><option value="all">همه</option><option value="hi">حیاتی و مهم</option><option value="crit">حیاتی</option><option value="imp">مهم</option><option value="med">متوسط</option><option value="none">بدون سابقه</option></select></div>
+          <div class="field"><label>اشتباه در بازه</label><select id="qErrDays"><option value="all">هر زمان</option><option value="7">۷ روز اخیر</option><option value="14">۱۴ روز اخیر</option><option value="30">۳۰ روز اخیر</option></select></div>
+          <div class="field"><label>بخش اشتباه</label><select id="qErrSrc"><option value="all">همه بخش‌ها</option><option value="tk">مرور امروز</option><option value="smart">آزمون هوشمند</option><option value="conf">آزمون تمایز</option><option value="act">یادگیری فعال</option><option value="study">حالت مرور</option></select></div>
           <div class="field"><label>تعداد سؤال</label><select id="qCount"><option>10</option><option>20</option><option>30</option><option>50</option></select></div>
         </div>
       </div>
@@ -603,7 +611,7 @@ textarea{min-height:140px;resize:vertical;font-family:"Space Mono",monospace;fon
           <option value="meaning">کلمه ← معنی</option><option value="word">معنی ← کلمه</option><option value="mixed">ترکیبی</option>
         </select></div>
         <div class="field"><label>اولویت</label><select id="qPriority">
-          <option value="weak">تمرکز روی اشتباهات</option><option value="random">تصادفی</option><option value="balanced">متعادل</option>
+          <option value="weak">تمرکز روی اشتباهات</option><option value="random">تصادفی</option><option value="balanced">متعادل</option><option value="imp">اهمیت در کنکور</option>
         </select></div>
       </div>
       <button class="btn lg wide" style="margin-top:16px" onclick="startQuiz()"><span class="k">▶</span> شروع آزمون</button>
@@ -805,12 +813,12 @@ function tkPhaseLabel(ph){
 }
 function inCycle(x){return x.tk && !x.tk.d}
 
-function tkFore(d){const t=todayKey();return vocabList.filter(x=>{const k=x.tk;if(!k||k.d)return false;if(k.c<8)return true;const g=tkAdd(k.s,TK_GAP[k.c-8]);return(g<=t?tkAdd(t,1):g)===d}).length}
+function tkFore(d){const t=todayKey();return vocabList.filter(x=>{const k=x.tk;if(!k||k.d)return false;if(k.c<8)return d>t&&d<=tkAdd(t,8-k.c);const g=tkAdd(k.s,TK_GAP[k.c-8]);return(g<=t?tkAdd(t,1):g)===d}).length}
 function tkStats(){const t=todayKey(),h=history[t]||{};let st=0;
  for(let i=0;i<400;i++){const e=history[tkAdd(t,-i)];if(e&&(e.rev||e.attempts||e.study||e.nw))st++;else if(i)break}
  return{due:vocabList.filter(x=>tkDue(x,t)).length,act:vocabList.filter(inCycle).length,dn:vocabList.filter(x=>x.tk&&x.tk.d).length,nw:h.nw||0,st}}
 
-function tkPick(n){return vocabList.filter(x=>!x.tk).sort((p,q)=>(q.mistakes||0)-(p.mistakes||0)||String(p.unit).localeCompare(String(q.unit),'fa',{numeric:true})).slice(0,n)}
+function tkPick(n){return vocabList.filter(x=>!x.tk).sort((p,q)=>impScore(q)-impScore(p)||(q.mistakes||0)-(p.mistakes||0)||String(p.unit).localeCompare(String(q.unit),'fa',{numeric:true})).slice(0,n)}
 
 function updateUnits(){
   const units=[...new Set(vocabList.map(x=>String(x.unit==null?'':x.unit).trim()).filter(x=>x&&x!=='undefined'&&x!=='null'))].sort((a,b)=>a.localeCompare(b,'fa',{numeric:true}));
@@ -873,24 +881,26 @@ function normWord(w){
   return{word,meaning:String(w.meaning||'').trim(),concept:String(w.concept||'').trim(),synonyms:arr(w.synonyms),antonyms:arr(w.antonyms),
     example:String(w.example||'').trim(),level:String(w.level||'').trim().toUpperCase(),
     unit:typeof w.unit==='number'?w.unit:String(w.unit==null?'':w.unit).trim(),
-    mistakes:+w.mistakes||0,totalAttempts:+w.totalAttempts||0,correctAttempts:+w.correctAttempts||0};
+    mistakes:+w.mistakes||0,totalAttempts:+w.totalAttempts||0,correctAttempts:+w.correctAttempts||0,
+    msc:(w.msc==null||w.msc==='')?null:(+w.msc||0),phd:(w.phd==null||w.phd==='')?null:(+w.phd||0)};
 }
 /* ادغام هوشمند: لغت موجود فقط مفهومش به‌روز می‌شود و فیلدهای خالی پر می‌شوند؛ لغت جدید اضافه می‌شود */
 function mergeWords(list){
   let added=0,updated=0,skipped=0;
   list.forEach(raw=>{
-    const n=normWord(raw);if(!n||(!n.meaning&&!n.concept)){skipped++;return}
+    const n=normWord(raw);if(!n||(!n.meaning&&!n.concept&&n.msc==null&&n.phd==null)){skipped++;return}
     const ex=vocabList.find(x=>String(x.word).toLowerCase()===n.word.toLowerCase());
     if(ex){
       let ch=0;
       if(n.concept&&n.concept!==ex.concept){ex.concept=n.concept;ch++}
       ['meaning','example','level','unit'].forEach(k=>{if(n[k]!==''&&!String(ex[k]==null?'':ex[k]).trim()){ex[k]=n[k];ch++}});
       ['synonyms','antonyms'].forEach(k=>{if(n[k].length&&!(Array.isArray(ex[k])&&ex[k].length)){ex[k]=n[k];ch++}});
+      ['msc','phd'].forEach(k=>{if(n[k]!=null&&n[k]!==ex[k]){ex[k]=n[k];ch++}});
       if(ch)updated++;else skipped++;
       return;
     }
     vocabList.unshift({word:n.word,meaning:n.meaning,concept:n.concept,example:n.example,level:n.level||'B2',unit:n.unit,
-      synonyms:n.synonyms,antonyms:n.antonyms,mistakes:n.mistakes,totalAttempts:n.totalAttempts,correctAttempts:n.correctAttempts,
+      synonyms:n.synonyms,antonyms:n.antonyms,msc:n.msc||0,phd:n.phd||0,mistakes:n.mistakes,totalAttempts:n.totalAttempts,correctAttempts:n.correctAttempts,
       studyHistory:Array.isArray(raw.studyHistory)?raw.studyHistory:[]});
     added++;
   });
@@ -943,7 +953,7 @@ function importData(e){
   }catch{toast('فایل JSON معتبر نیست')}};
   r.readAsText(f);e.target.value='';
 }
-function resetMistakes(){if(confirm('آمار اشتباهات و تلاش همه‌ی لغات صفر شود؟')){vocabList.forEach(x=>{x.mistakes=0;x.totalAttempts=0;x.correctAttempts=0});save();render();toast('آمار آزمون صفر شد')}}
+function resetMistakes(){if(confirm('آمار اشتباهات و تلاش همه‌ی لغات صفر شود؟')){vocabList.forEach(x=>{x.errs=[];x.mistakes=0;x.totalAttempts=0;x.correctAttempts=0});save();render();toast('آمار آزمون صفر شد')}}
 function clearAll(){if(confirm('کل لغات پاک شوند؟ این کار قابل بازگشت نیست.')){vocabList=[];save();updateUnits();render();setTimeout(drawChart,50);toast('همه‌ی لغات پاک شدند');closeData()}}
 
 /* ================= sample ================= */
@@ -963,11 +973,22 @@ function loadSample(){
 
 /* ================= filtering ================= */
 function isHard(x){return (x.mistakes||0)>=1||((x.totalAttempts||0)>=2&&((x.correctAttempts||0)/(x.totalAttempts||1))<.7)}
+/* ===== اهمیت کنکور و ثبت اشتباه با بخش و تاریخ ===== */
+function impScore(x){return 2*(+x.msc||0)+(+x.phd||0)}
+function impLvl(x){const s=impScore(x);return s>=6?'crit':s>=3?'imp':s>=1?'med':'none'}
+function logErr(x,s){x.errs=Array.isArray(x.errs)?x.errs:[];x.errs.push({d:todayKey(),s});if(x.errs.length>60)x.errs=x.errs.slice(-60)}
+function errDaysCount(x,days,src){const from=tkAdd(todayKey(),-(days-1)),set=new Set();(x.errs||[]).forEach(e=>{if(e.d>=from&&(src==='all'||e.s===src))set.add(e.d)});return set.size}
+function errMatch(x,days,src){return(days==='all'&&src==='all')||errDaysCount(x,days==='all'?36500:+days,src)>0}
+function impMatch(x,v){return v==='all'||(v==='hi'?['crit','imp'].includes(impLvl(x)):impLvl(x)===v)}
+function impBadge(x){const l=impLvl(x);if(l==='none')return'';const c={crit:['#7f1d1d','#fca5a5','حیاتی'],imp:['#78350f','#fcd34d','مهم'],med:['#1e3a8a','#93c5fd','متوسط']}[l];
+  return`<span class="badge" title="اهمیت کنکور: ${c[2]} · ارشد ${faNum(+x.msc||0)} · دکتری ${faNum(+x.phd||0)}" style="background:${c[0]};color:${c[1]}">${faNum(+x.msc||0)}${(+x.phd||0)>0?' ☆':''}</span>`}
+function hardBadge(x){const n=errDaysCount(x,7,'all');return n>=2?`<span class="badge" title="در ${faNum(n)} روز از ۷ روز اخیر اشتباه شده" style="background:#7f1d1d;color:#fca5a5">🔥 ${faNum(n)} روز</span>`:''}
 
 function filtered(){
   const unit=$('filterUnit').value,level=$('filterLevel').value;
   const mistakes=$('filterMistakes').checked,hard=$('filterHard').checked;
   const todayCycle=$('filterTodayCycle').checked;
+  const fImp=$('filterImp').value,eD=$('filterErrDays').value,eS=$('filterErrSrc').value;
   const cycleDay=$('filterCycleDay').value;
   const q=$('searchInput').value.toLowerCase().trim();
   const t=todayKey();
@@ -975,7 +996,8 @@ function filtered(){
     const tx=`${x.word||''} ${x.meaning||''} ${x.concept||''} ${(x.synonyms||[]).join(' ')} ${(x.antonyms||[]).join(' ')}`.toLowerCase();
     if(unit!=='all' && String(x.unit)!==String(unit)) return false;
     if(level!=='all'&&x.level!==level)return false;
-    if(mistakes&&!(x.mistakes||0)>0)return false;
+    if(mistakes&&!((x.mistakes||0)>0))return false;
+    if(!impMatch(x,fImp)||!errMatch(x,eD,eS))return false;
     if(hard&&!isHard(x))return false;
     if(todayCycle){
       if(!inCycle(x))return false;
@@ -989,6 +1011,8 @@ function filtered(){
   });
   const sort=$('sortSelect').value;
   if(sort==='mistakes'||sort==='smart')a.sort((x,y)=>(y.mistakes||0)-(x.mistakes||0));
+  if(sort==='imp')a.sort((x,y)=>impScore(y)-impScore(x));
+  if(sort==='errdays')a.sort((x,y)=>errDaysCount(y,14,'all')-errDaysCount(x,14,'all'));
   if(sort==='word')a.sort((x,y)=>String(x.word).localeCompare(String(y.word),'en'));
   if(sort==='unit')a.sort((x,y)=>String(x.unit).localeCompare(String(y.unit),'fa',{numeric:true}));
   return a;
@@ -1033,7 +1057,7 @@ function render(){
             <div><div class="headword-wrap"><h3 class="headword">${esc(x.word)}</h3>${star}</div><div class="pos">${x.unit?'درس '+esc(x.unit):'واژه'}</div></div>
             <button class="icon-btn" style="width:36px; height:36px; color:var(--teal);" onclick="playAudio('${esc(x.word)}')" title="تلفظ">${SVG.audio}</button>
         </div>
-        <div class="badges"><span class="badge lv-${lv}">${lv}</span></div>
+        <div class="badges"><span class="badge lv-${lv}">${lv}</span>${impBadge(x)}${hardBadge(x)}</div>
       </div>
       <div class="meaning ${shown}" onclick="toggleOne(this)"><span>${esc(x.meaning||'—')}</span>
         <span class="veil">${SVG.eye}<span>نمایش معنی</span></span></div>
@@ -1129,7 +1153,10 @@ function drawChart(){
   const X=(i,n)=>n>1?pl+i*pw/(n-1):pl+pw/2,Y=(v,mx)=>pt+ph-v/mx*ph;
   const grid=mx=>{ctx.strokeStyle='rgba(255,255,255,.06)';ctx.lineWidth=1;ctx.fillStyle='#64748B';ctx.font='10px "Space Mono",monospace';ctx.textAlign='right';
     for(let g=0;g<=4;g++){const y=pt+ph-g/4*ph;ctx.beginPath();ctx.moveTo(pl,y);ctx.lineTo(w-pl,y);ctx.stroke();ctx.fillText(Math.round(mx*g/4),w-2,y-2)}};
-  const labels=(ds,bar)=>{ctx.fillStyle='#64748B';ctx.font='10px "Space Mono",monospace';ctx.textAlign='center';ds.forEach((d,i)=>{if(i%2===0)ctx.fillText(d.slice(8),bar?pl+(i+.5)*pw/ds.length:X(i,ds.length),h-8)})};
+  const labels=(ds,bar)=>{ctx.font='10px "Space Mono",monospace';ctx.textAlign='center';const n=ds.length,ti=ds.indexOf(t);
+    ds.forEach((d,i)=>{const xx=bar?pl+(i+.5)*pw/n:X(i,n),isT=i===ti;
+      if(isT){ctx.strokeStyle='rgba(245,158,11,.55)';ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(xx,pt);ctx.lineTo(xx,pt+ph);ctx.stroke();ctx.setLineDash([])}
+      if(Math.abs(i-ti)%2===0){ctx.fillStyle=isT?'#F59E0B':'#64748B';ctx.fillText(d.slice(5).replace('-','/'),xx,h-8)}})};
   const line=(v,mx,c)=>{ctx.beginPath();let st=0;v.forEach((y,i)=>{if(y==null)return;st?ctx.lineTo(X(i,v.length),Y(y,mx)):ctx.moveTo(X(i,v.length),Y(y,mx));st=1});
     ctx.strokeStyle=c;ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.stroke();v.forEach((y,i)=>{if(y==null)return;ctx.beginPath();ctx.arc(X(i,v.length),Y(y,mx),3,0,7);ctx.fillStyle=c;ctx.fill()})};
   const sm=$('historySummary');
@@ -1168,7 +1195,7 @@ function showStudyCard(){
 }
 function revealStudyMeaning(){study.revealed=true;$('studyMeaning').classList.add('shown')}
 function rateStudy(type){
-  const x=study.items[study.index];if(type==='again')x.mistakes=(x.mistakes||0)+1;
+  const x=study.items[study.index];if(type==='again'){x.mistakes=(x.mistakes||0)+1;logErr(x,'study')}
   x.studyHistory=Array.isArray(x.studyHistory)?x.studyHistory:[];x.studyHistory.push({date:todayKey(),mode:'مرور',result:type});
   if(!history[todayKey()])history[todayKey()]={attempts:0,correct:0,study:0};history[todayKey()].study++;
   save();study.ratings.push(type);study.index++;
@@ -1192,10 +1219,12 @@ function startQuiz(){
   if(pool==='hard')a=a.filter(isHard);
   if(pool==='clean')a=a.filter(x=>(x.mistakes||0)===0);
   if(pool==='todayCycle')a=a.filter(inCycle);
+  a=a.filter(x=>impMatch(x,$('qImp').value)&&errMatch(x,$('qErrDays').value,$('qErrSrc').value));
   if(a.length<4){toast('برای این فیلتر حداقل ۴ لغت لازم است');return}
   const priority=$('qPriority').value;
   if(priority==='weak')a.sort((x,y)=>(y.mistakes||0)-(x.mistakes||0));
   else if(priority==='balanced')a.sort((x,y)=>isHard(y)-isHard(x));
+  else if(priority==='imp')a=shuffle(a).sort((x,y)=>impScore(y)-impScore(x));
   else a=shuffle(a);
   const count=Math.min(+$('qCount').value,a.length);
   quiz.items=shuffle(a.slice(0,count));
@@ -1227,7 +1256,7 @@ function answer(btn,chosen,correct){
   document.querySelectorAll('.option').forEach(b=>b.disabled=true);
   const isCorrect=chosen===correct;
   if(isCorrect){btn.classList.add('correct');quiz.score++;quiz.correct++;correct.correctAttempts=(correct.correctAttempts||0)+1}
-  else{btn.classList.add('wrong');correct.mistakes=(correct.mistakes||0)+1;
+  else{btn.classList.add('wrong');correct.mistakes=(correct.mistakes||0)+1;logErr(correct,'smart');
     document.querySelectorAll('.option').forEach(b=>{if(b.textContent.replace(/^\d/,'').trim()===(quiz.currentMode==='meaning'?correct.meaning:correct.word))b.classList.add('correct')})}
   correct.totalAttempts=(correct.totalAttempts||0)+1;save();render();
   if(isCorrect && inCycle(correct) && (correct.correctAttempts||0)>=5 && !correct.tk.askedExit){
@@ -1353,7 +1382,7 @@ function tkAns(r){
   if(it.n){x.tk={s:t,c:r==='all'?11:1,m:0,l:t,d:0,askedExit:false};H.nw=(H.nw||0)+1}
   else{
     const k=x.tk;
-    if(r==='no'){k.m=(k.m||0)+1;xrec(x,false);logHistory(0,1)}
+    if(r==='no'){k.m=(k.m||0)+1;xrec(x,false);logErr(x,'tk');logHistory(0,1)}
     else{k.c=Math.min(11,k.c+(r==='ok2'?2:1));xrec(x,true);logHistory(1,1);if(r==='all')k.c=11}
     k.l=t;H.rev=(H.rev||0)+1;
   }
@@ -1849,7 +1878,7 @@ function aStart(){
 function aShow(){const x=XA.a[XA.i];XA.d=0;$('aProg').textContent=`${faNum(XA.i+1)} از ${faNum(XA.a.length)}`;
  $('aBody').innerHTML=`<p class="modal-sub">جمله را با کلمه‌ای کامل کن که این معنی را بدهد: <b>${esc(x.meaning.split('؛')[0])}</b></p><div class="xq">${esc(xcloze(x))}</div>
  <div style="display:flex;gap:8px"><input id="aIn" dir="ltr" style="flex:1" onkeydown="if(event.key==='Enter')aChk()"><button class="btn" onclick="aChk()">بررسی</button></div><div id="aRes"></div>`;$('aIn').focus()}
-function aChk(){if(XA.d)return;XA.d=1;const x=XA.a[XA.i],v=$('aIn').value.trim().toLowerCase(),ok=!!v&&(v.startsWith(xstem(x.word))||xstem(v)===xstem(x.word));xrec(x,ok);if(ok)XA.ok++;
+function aChk(){if(XA.d)return;XA.d=1;const x=XA.a[XA.i],v=$('aIn').value.trim().toLowerCase(),ok=!!v&&(v.startsWith(xstem(x.word))||xstem(v)===xstem(x.word));xrec(x,ok);if(!ok)logErr(x,'act');if(ok)XA.ok++;
  logHistory(ok?1:0,1);
  $('aRes').innerHTML=`<p class="${ok?'xgood':'xbad'}">${ok?'✓ درست':'✗ پاسخ: '+esc(x.word)}</p><div class="xe">${highlightExample(xex(x,0),x.word)}</div>${xnu(x)}<p><button class="btn" onclick="aNext()">بعدی ←</button></p>`}
 function aNext(){XA.i++;if(XA.i<XA.a.length)return aShow();
@@ -1891,7 +1920,7 @@ function tShow(){
 function tAns(b){
   if(XT.d)return;XT.d=1;
   const x=XT.a[XT.i],k=x.word.toLowerCase(),ok=b.dataset.o===k;
-  xrec(x,ok);logHistory(ok?1:0,1);if(ok)XT.s++;
+  xrec(x,ok);if(!ok)logErr(x,'conf');logHistory(ok?1:0,1);if(ok)XT.s++;
   document.querySelectorAll('#tOpts .option').forEach(t=>{t.disabled=true;if(t.dataset.o===k)t.classList.add('correct')});
   if(!ok)b.classList.add('wrong');
   xidx();
@@ -1934,6 +1963,7 @@ const orig={};['save','saveSettings','saveExamBank','saveExamHistory'].forEach(n
 const pay=()=>({vocabList,history,examBank,examHistory,settings});
 const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return h+':'+s.length};
 const conf=()=>!!(LS.getItem('cgId')&&LS.getItem('cgTok'));
+const em=e=>/Failed to fetch|NetworkError|Load failed/i.test(e.message||'')?'اتصال به GitHub برقرار نشد؛ اینترنت، پروکسی یا فیلترشکن را بررسی کن':(e.message||'خطای شبکه');
 const num=k=>+LS.getItem(k)||0;
 let timer=null,busy=false,again=false,err='';
 
@@ -1997,7 +2027,7 @@ async function sync(manual){
       if(dir==='pull'){apply(rec);msg='نسخه‌ی جدیدتر از کلود دریافت شد'}else{await putCloud();msg='تغییرات به کلود ارسال شد'}
     }
     status(msg);if(manual)toast(msg);
-  }catch(e){err=e.message||'خطای شبکه';status('⚠ '+err);if(manual)toast(err)}
+  }catch(e){err=em(e);status('⚠ '+err);if(manual)toast(err)}
   busy=false;dot();
   if(again){again=false;sync(false)}
 }
@@ -2005,14 +2035,14 @@ async function forcePull(){
   if(!conf())return toast('اول اتصال را تنظیم کن');
   if(!confirm('داده‌ی این دستگاه با نسخه‌ی کلود جایگزین شود؟'))return;
   try{const rec=await fetchCloud();if(!Array.isArray(rec.vocabList)||!rec.vocabList.length)return toast('در کلود داده‌ای نیست');apply(rec);status('نسخه‌ی کلود دریافت شد');toast('از کلود دریافت شد')}
-  catch(e){err=e.message;status('⚠ '+err);toast(err)}dot();
+  catch(e){err=em(e);status('⚠ '+err);toast(err)}dot();
 }
 async function forcePush(){
   if(!conf())return toast('اول اتصال را تنظیم کن');
   if(!vocabList.length&&!confirm('این دستگاه خالی است؛ کلود هم خالی می‌شود. ادامه؟'))return;
   if(!confirm('نسخه‌ی کلود با داده‌ی این دستگاه جایگزین شود؟'))return;
   try{LS.setItem('cgUpdated',String(Date.now()));await putCloud();status('به کلود ارسال شد');toast('به کلود ارسال شد')}
-  catch(e){err=e.message;status('⚠ '+err);toast(err)}dot();
+  catch(e){err=em(e);status('⚠ '+err);toast(err)}dot();
 }
 
 /* ---- رابط ---- */
